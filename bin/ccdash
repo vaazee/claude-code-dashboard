@@ -1,6 +1,6 @@
 #!/bin/sh
 # ccdash — control the local Claude Code dashboard server.
-#   ccdash start | stop | restart | open | status | logs
+#   ccdash start | stop | restart | open | status | logs | record-limits
 set -e
 
 # Resolve the repo root even when this script is invoked through a symlink on PATH.
@@ -23,6 +23,7 @@ Commands:
   open      Open the dashboard in your browser (starts the server if needed)
   status    Show whether the server is running
   logs      Follow the server log
+  record-limits  Save plan limits from statusline JSON on stdin (call it from your statusline script)
 
 Dashboard: $URL   Log: $LOG_FILE
 EOF
@@ -131,6 +132,7 @@ case "${1:-}" in
     ;;
   status) status ;;
   logs) touch "$LOG_FILE" 2>/dev/null; exec tail -f "$LOG_FILE" ;;
+  record-limits) exec node "$ROOT/server/src/record-limits.ts" ;;
   -h | --help | help | "") usage ;;
   *)
     echo "ccdash: unknown command '$1'" >&2

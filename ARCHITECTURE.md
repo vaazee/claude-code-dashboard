@@ -110,6 +110,7 @@ bin/ccdash               start | stop | restart | open | status | logs
 | `~/.claude/projects/<slug>/<session>.jsonl` | Append-only JSONL, one record per line | Prompts, assistant messages with token `usage`, tool calls, titles (`ai-title`, `custom-title`), `cost-state`, cwd, git branch, version |
 | `…/<session>/subagents/agent-<id>.jsonl` and `.meta.json` | JSONL plus a small JSON file | Subagent usage and tools; agent type and description |
 | `~/.claude/sessions/<pid>.json` | One JSON file per running process | Live registry: pid, sessionId, cwd, `status` (busy or idle), startedAt, procStart |
+| `~/.ccdash/limits.json` | JSON, written by `ccdash record-limits` from the user's statusline script (optional) | 5-hour and 7-day plan limits. Claude Code passes these only to the statusline and never saves them. Sessions report at different times, so `lib/limits.ts` keeps the later window, or the higher usage within one |
 | `~/.claude.json` | JSON | MCP servers (user and per project), `skillUsage` counters, startup count, known project paths |
 | `~/.claude/settings.json` (+ `.local`), `keybindings.json`, `hooks/*`, status line script | JSON and shell | Config page (masked) |
 | `~/.claude/skills/*/SKILL.md`, plugin install paths, `installed_plugins.json`, `known_marketplaces.json` | Markdown frontmatter and JSON | Skills, commands, agents, plugins, marketplaces |
@@ -189,13 +190,15 @@ The UI shows **Working** (busy) or **Waiting for you** (idle), with uptime from 
 |---|---|---|
 | `fs.watch` on `projects/` (recursive), debounced 250 ms per file | `ingest(file)` | `{type:'sessions', ids:[…]}` |
 | `fs.watch` on `sessions/`, debounced 150 ms | `readLive()`; push only if the result changed | `{type:'live'}` |
+| `fs.watch` on `~/.ccdash/limits.json`, debounced 150 ms | None; limits are read per request | `{type:'limits'}` |
 | Every 3 s | `readLive()` again, because a dead process doesn't touch its file | `{type:'live'}` if changed |
 | Every 30 s | `scanAll()`, a stat-only pass that catches missed watcher events and late subagent metadata | `{type:'sessions'}` if anything changed |
 
 `/api/events` is an SSE stream with a 20-second ping. The client (`useLiveEvents` in `web/src/lib/api.ts`) maps each event to TanStack Query keys, batches them for 400 ms, and invalidates only those keys:
 
 - `live` invalidates overview, live, sessions and projects.
-- `sessions` invalidates overview, sessions, analytics, projects, and the affected session's detail and transcript.
+- `limits` invalidates limits.
+- `sessions` invalidates overview, limits, sessions, analytics, projects, and the affected session's detail and transcript.
 
 So a session working in another terminal updates its lane and that session's page without refetching everything else. Queries also refetch every 60 s and on window focus, in case the event stream drops.
 
@@ -204,6 +207,7 @@ So a session working in another terminal updates its lane and that session's pag
 | Method and path | Returns |
 |---|---|
 | `GET /api/overview` | KPIs (today, yesterday, week, month, all time), 30-day series, live sessions, recent sessions, user name |
+| `GET /api/limits` | 5-hour and 7-day plan windows: percent used, reset time, local tokens and cost; empty until limits are recorded |
 | `GET /api/live` | Live sessions as `SessionSummary[]` |
 | `GET /api/sessions` | All sessions with any prompts or usage, as summaries (filtering is client-side) |
 | `GET /api/sessions/:id` | Detail: cost by model, tools, files touched, subagents, request timeline |

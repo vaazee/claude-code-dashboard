@@ -3,6 +3,7 @@ import { BarChart3, ListTree } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { OrbitHero } from '@/components/art';
 import { DailyCostChart, Sparkbars, tokenDailyRows } from '@/components/charts';
+import { LimitsPanel } from '@/components/limits';
 import { LiveLane } from '@/components/live';
 import { SessionList } from '@/components/session-list';
 import { ErrorState, MetricToggle, PageSkeleton, Panel } from '@/components/ui';
@@ -149,6 +150,8 @@ export function OverviewPage() {
           />
         </StatTile>
       </div>
+
+      <LimitsPanel />
 
       <Panel title={<PanelTitle emoji="🛰️">Running now</PanelTitle>} aside={k.liveCount ? 'Updates live as sessions work' : undefined} bodyClassName="p-0">
         {data.live.length ? (

@@ -2,8 +2,9 @@ import os from 'node:os';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { localDateOf } from '../../shared/pricing.ts';
-import type { Analytics, LiveInfo, ModelRow, Overview, SessionDetail, SessionSummary } from '../../shared/types.ts';
+import type { Analytics, LimitWindow, LiveInfo, ModelRow, Overview, SessionDetail, SessionSummary } from '../../shared/types.ts';
 import { activityPhrase } from './ingest/parse.ts';
+import { readLimits, WINDOW_KEYS, WINDOW_MS } from './lib/limits.ts';
 import type { LiveRecord } from './lib/live.ts';
 import { HOME, tildify } from './paths.ts';
 
@@ -51,6 +52,20 @@ export class Queries {
 
   constructor(db: DatabaseSync) {
     this.db = db;
+  }
+
+  /** Plan windows as last reported by Claude Code, with what this machine used in each. */
+  limits(): LimitWindow[] {
+    const stored = readLimits();
+    return WINDOW_KEYS.flatMap((key) => {
+      const w = stored[key];
+      if (!w) return [];
+      const startsAt = w.resetsAt - WINDOW_MS[key];
+      const used = this.db
+        .prepare('SELECT COALESCE(SUM(input + output + write5m + write1h + read), 0) tokens, COALESCE(SUM(cost), 0) cost FROM usage WHERE ts >= ? AND ts < ?')
+        .get(startsAt, w.resetsAt) as { tokens: number; cost: number };
+      return [{ key, ...w, startsAt, tokens: used.tokens, cost: used.cost }];
+    });
   }
 
   private liveInfo(sessionId: string): LiveInfo | null {

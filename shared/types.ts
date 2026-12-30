@@ -69,6 +69,18 @@ export type Overview = {
   user: string;
 };
 
+/** A plan usage window as Claude Code last reported it. Times are epoch ms, usedPct is 0-100. */
+export type LimitWindow = {
+  key: 'five_hour' | 'seven_day';
+  usedPct: number;
+  startsAt: number;
+  resetsAt: number;
+  seenAt: number;
+  /** Usage in the window from local transcripts only; the limit itself covers the whole account. */
+  tokens: number;
+  cost: number;
+};
+
 export type ModelRow = { model: string; cost: number; requests: number; tokens: TokenTotals };
 
 export type SessionDetail = SessionSummary & {
@@ -208,5 +220,6 @@ export type HistoryEntry = { ts: number; text: string; project: string; cwd: str
 export type ServerEvent =
   | { type: 'sessions'; ids: string[] }
   | { type: 'live' }
+  | { type: 'limits' }
   | { type: 'inventory' }
   | { type: 'hello'; version: string };

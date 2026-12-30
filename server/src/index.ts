@@ -11,10 +11,11 @@ import { buildInventory } from './collectors/inventory.ts';
 import { openDb } from './db.ts';
 import { refForPath, TranscriptIndex } from './ingest/transcripts.ts';
 import { exists } from './lib/fsx.ts';
+import { LIMITS_FILE } from './lib/limits.ts';
 import { readLive } from './lib/live.ts';
 import { openDir, openUrl, terminalName, type OpenTarget } from './lib/open.ts';
 import { readTranscript } from './lib/transcript.ts';
-import { LIVE_DIR, PORT, PROJECTS_DIR } from './paths.ts';
+import { DATA_DIR, LIVE_DIR, PORT, PROJECTS_DIR } from './paths.ts';
 import { Queries } from './queries.ts';
 
 const VERSION = '0.1.0';
@@ -75,6 +76,14 @@ try {
   fs.mkdirSync(LIVE_DIR, { recursive: true });
   fs.watch(LIVE_DIR, scheduleLive);
 } catch {}
+let limitsTimer: NodeJS.Timeout | undefined;
+try {
+  fs.watch(DATA_DIR, (_ev, name) => {
+    if (name !== LIMITS_FILE) return;
+    clearTimeout(limitsTimer);
+    limitsTimer = setTimeout(() => broadcast({ type: 'limits' }), 150);
+  });
+} catch {}
 // Safety nets: processes can die without touching their session file, and watchers can miss events.
 setInterval(refreshLive, 3000);
 setInterval(() => {
@@ -95,6 +104,7 @@ app.use('*', async (c, next) => {
 
 const api = new Hono();
 api.get('/overview', (c) => c.json(q.overview()));
+api.get('/limits', (c) => c.json(q.limits()));
 api.get('/live', (c) => c.json(q.liveSessions()));
 api.get('/sessions', (c) => c.json(q.sessions()));
 api.get('/sessions/:id', (c) => {

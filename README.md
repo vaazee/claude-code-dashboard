@@ -2,7 +2,7 @@
 
 A web dashboard that runs on your laptop. It shows every Claude Code session that is running right now, the full history of past sessions, what each one cost, and what it was about. It also lists the skills, plugins, MCP servers, config and memory installed on this machine.
 
-It only reads what Claude Code already writes to `~/.claude`. There are no hooks to install and nothing gets sent anywhere.
+It only reads what Claude Code already writes to `~/.claude`. There are no hooks to install and nothing gets sent anywhere. The one optional extra is [plan limits](#plan-limits), which needs a line in your statusline script.
 
 ## Run it
 
@@ -26,6 +26,16 @@ Then, from anywhere:
 
 The server's pid is kept in `~/.ccdash/server.pid`.
 
+### Plan limits
+
+Claude Code gives the 5-hour and 7-day limits only to the statusline command. To show them on the overview page, add this to your statusline script, after it has read stdin into `input`:
+
+```sh
+printf '%s' "$input" | ccdash record-limits >/dev/null 2>&1 &
+```
+
+It saves only the percentages and reset times, to `~/.ccdash/limits.json`. The numbers change when a terminal session gets a response, so usage from claude.ai or another machine shows up after your next one here.
+
 Development, with hot reload on both sides:
 
 ```sh
@@ -40,7 +50,7 @@ You need Node 22.18 or newer. The server runs TypeScript directly through Node's
 
 | Page | What it shows |
 |---|---|
-| Overview | Live sessions as lanes, each with a status ring (Working, or Waiting for you), a ticking uptime clock, the current activity and cost so far. Also spend for today, the week and the month, a 30-day chart and recent sessions. |
+| Overview | Live sessions as lanes, each with a status ring (Working, or Waiting for you), a ticking uptime clock, the current activity and cost so far. How much of your 5-hour and 7-day plan limits is used and when each resets. Also spend for today, the week and the month, a 30-day chart and recent sessions. |
 | Sessions | Every session with search, project and time filters, sorting and saved views. |
 | Session detail | Readable transcript with prompts, replies, collapsible tool calls, edit diffs, thinking, per-turn cost and subagent threads. Also the cost curve, models, tools, files touched and lines changed. Actions: copy the resume command, open the folder in your file manager, VS Code, or a terminal (cmux when it's installed, otherwise the system terminal), and stop a live session (asks first). |
 | Analytics | A **$ Cost / # Tokens** switch for every chart, with chips to choose which token kinds count (uncached input, cache writes, cache reads, output). A tokens-and-cost-by-kind breakdown showing each kind's share of tokens vs share of cost and its effective $/M. Daily spend by model; spend by model and by project; a weekday × hour heatmap; top tools; cache savings; lines written; how long sessions last. |

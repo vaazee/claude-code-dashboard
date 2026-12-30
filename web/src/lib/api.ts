@@ -5,6 +5,7 @@ import type {
   ConfigBundle,
   HistoryEntry,
   Inventory,
+  LimitWindow,
   Overview,
   ProjectInfo,
   ServerEvent,
@@ -33,6 +34,7 @@ export async function post<T = { ok: boolean; error?: string }>(path: string, bo
 export const useEnv = () =>
   useQuery({ queryKey: ['env'], queryFn: () => get<{ platform: string; terminal: string }>('/env'), staleTime: Infinity });
 export const useOverview = () => useQuery({ queryKey: ['overview'], queryFn: () => get<Overview>('/overview') });
+export const useLimits = () => useQuery({ queryKey: ['limits'], queryFn: () => get<LimitWindow[]>('/limits') });
 export const useSessions = () => useQuery({ queryKey: ['sessions'], queryFn: () => get<SessionSummary[]>('/sessions') });
 export const useSession = (id: string) =>
   useQuery({ queryKey: ['session', id], queryFn: () => get<SessionDetail>(`/sessions/${id}`) });
@@ -82,8 +84,9 @@ export function useLiveEvents(): boolean {
       es.onmessage = (m) => {
         const e = JSON.parse(m.data) as ServerEvent;
         if (e.type === 'live') touch(['overview'], ['live'], ['sessions'], ['projects']);
+        if (e.type === 'limits') touch(['limits']);
         if (e.type === 'sessions') {
-          touch(['overview'], ['sessions'], ['analytics'], ['projects']);
+          touch(['overview'], ['limits'], ['sessions'], ['analytics'], ['projects']);
           e.ids.forEach((id) => touch(['session', id], ['transcript', id]));
         }
         if (e.type === 'inventory') touch(['inventory'], ['config']);
