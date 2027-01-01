@@ -3,8 +3,8 @@ import path from 'node:path';
 import { DATA_DIR } from '../paths.ts';
 import { readJson } from './fsx.ts';
 
-// Claude Code hands plan limits to the statusline command and stores them nowhere else.
-// `ccdash record-limits` saves them here from inside the statusline script.
+// Claude Code doesn't store plan limits. They get here from `claude -p /usage` (usage.ts) and, for
+// terminal sessions, from `ccdash record-limits` inside the statusline script.
 export const LIMITS_FILE = 'limits.json';
 export const LIMITS_PATH = path.join(DATA_DIR, LIMITS_FILE);
 
@@ -49,7 +49,13 @@ export const readLimits = (): StoredLimits => readJson<StoredLimits>(LIMITS_PATH
 export function recordLimits(input: unknown, now = Date.now()): void {
   const prev = readLimits();
   const next = mergeLimits(prev, parseLimits(input, now));
-  if (JSON.stringify(next) === JSON.stringify(prev)) return;
+  if (JSON.stringify(next) !== JSON.stringify(prev)) write(next);
+}
+
+/** For figures fetched just now: they replace what's stored. */
+export const saveLimits = (fresh: StoredLimits): void => write({ ...readLimits(), ...fresh });
+
+function write(next: StoredLimits): void {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   // Rename so a reader never sees half a file, even with several sessions writing.
   const tmp = `${LIMITS_PATH}.${process.pid}`;

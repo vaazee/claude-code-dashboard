@@ -14,6 +14,7 @@ import { exists } from './lib/fsx.ts';
 import { LIMITS_FILE } from './lib/limits.ts';
 import { readLive } from './lib/live.ts';
 import { openDir, openUrl, terminalName, type OpenTarget } from './lib/open.ts';
+import { refreshLimits } from './lib/usage.ts';
 import { readTranscript } from './lib/transcript.ts';
 import { DATA_DIR, LIVE_DIR, PORT, PROJECTS_DIR } from './paths.ts';
 import { Queries } from './queries.ts';
@@ -84,6 +85,10 @@ try {
     limitsTimer = setTimeout(() => broadcast({ type: 'limits' }), 150);
   });
 } catch {}
+// Only while someone has the dashboard open; connecting also triggers a check.
+setInterval(() => {
+  if (clients.size) refreshLimits();
+}, 120_000);
 // Safety nets: processes can die without touching their session file, and watchers can miss events.
 setInterval(refreshLive, 3000);
 setInterval(() => {
@@ -156,6 +161,7 @@ api.get('/events', (c) =>
     const send: Client = (e) => void stream.writeSSE({ data: JSON.stringify(e) });
     clients.add(send);
     send({ type: 'hello', version: VERSION });
+    refreshLimits();
     const ping = setInterval(() => void stream.writeSSE({ event: 'ping', data: '' }), 20_000);
     await new Promise<void>((resolve) => stream.onAbort(resolve));
     clearInterval(ping);

@@ -26,7 +26,7 @@ function Window({ w, now }: { w: LimitWindow; now: number }) {
         <div className="text-[13px] font-medium text-ink-2">{name}</div>
         <div className="display mt-1 text-[24px] font-[650] text-ink">Reset</div>
         <div className="mt-3 h-2.5 rounded-full bg-surface-3" />
-        <p className="mt-3 text-[12.5px] text-ink-3">Reset {resetTime(w.resetsAt, now)}. New numbers arrive with Claude Code's next response.</p>
+        <p className="mt-3 text-[12.5px] text-ink-3">Reset {resetTime(w.resetsAt, now)}. New numbers arrive within a couple of minutes.</p>
       </div>
     );
   }
@@ -87,7 +87,7 @@ export function LimitsPanel() {
           Plan limits
         </span>
       }
-      aside={seen ? `Last change ${ago(seen)}` : undefined}
+      aside={seen ? `Updated ${ago(seen)}` : undefined}
       bodyClassName="p-0"
     >
       {data.length ? (
@@ -98,10 +98,9 @@ export function LimitsPanel() {
         </div>
       ) : (
         <div className="p-5 text-[13.5px] text-ink-2">
-          Claude Code only shares plan limits with its statusline. Add this after your statusline script reads its input, and they show up here:
-          <code className="mt-2 block overflow-x-auto rounded-lg bg-surface-3 px-3 py-2 font-mono text-[12.5px]">
-            {`printf '%s' "$input" | ccdash record-limits >/dev/null 2>&1 &`}
-          </code>
+          Checking your limits with Claude Code. If nothing appears after a few seconds, make sure{' '}
+          <code className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[12.5px]">claude</code> is signed in to a Claude plan; API keys don't have these
+          limits.
         </div>
       )}
     </Panel>

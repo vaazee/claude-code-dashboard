@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
-import { LIVE_DIR } from '../paths.ts';
-import { listDir, readJson } from './fsx.ts';
+import { DATA_DIR, LIVE_DIR } from '../paths.ts';
+import { exists, listDir, readJson } from './fsx.ts';
 
 export type LiveRecord = {
   pid: number;
@@ -49,10 +50,12 @@ function isAlive(pid: number, procStart: string | undefined): boolean {
 /** Claude Code processes that are running right now, per ~/.claude/sessions. */
 export function readLive(): LiveRecord[] {
   const out: LiveRecord[] = [];
+  const own = exists(DATA_DIR) ? fs.realpathSync(DATA_DIR) : null;
   for (const e of listDir(LIVE_DIR)) {
     if (!e.isFile() || !e.name.endsWith('.json')) continue;
     const d = readJson(path.join(LIVE_DIR, e.name));
     if (!d || typeof d.pid !== 'number' || !d.sessionId) continue;
+    if (own && d.cwd === own) continue; // our own /usage check
     if (!isAlive(d.pid, d.procStart)) continue;
     out.push({
       pid: d.pid,

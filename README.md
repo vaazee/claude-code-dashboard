@@ -2,7 +2,7 @@
 
 A web dashboard that runs on your laptop. It shows every Claude Code session that is running right now, the full history of past sessions, what each one cost, and what it was about. It also lists the skills, plugins, MCP servers, config and memory installed on this machine.
 
-It only reads what Claude Code already writes to `~/.claude`. There are no hooks to install and nothing gets sent anywhere. The one optional extra is [plan limits](#plan-limits), which needs a line in your statusline script.
+It only reads what Claude Code already writes to `~/.claude`. There are no hooks to install and none of your data gets sent anywhere. The one thing that goes online is the [plan limits](#plan-limits) check, which Claude Code itself makes.
 
 ## Run it
 
@@ -28,13 +28,13 @@ The server's pid is kept in `~/.ccdash/server.pid`.
 
 ### Plan limits
 
-Claude Code gives the 5-hour and 7-day limits only to the statusline command. To show them on the overview page, add this to your statusline script, after it has read stdin into `input`:
+While the dashboard is open, ccdash runs `claude -p /usage` every two minutes to read your 5-hour and 7-day limits. They cover your whole account, including the Claude app, claude.ai and other machines. The check uses no tokens and saves only percentages and times, to `~/.ccdash/limits.json`. Set `CCDASH_USAGE=off` to turn it off.
+
+For updates after every response in terminal sessions, also add this to your statusline script, once it has read stdin into `input`:
 
 ```sh
 printf '%s' "$input" | ccdash record-limits >/dev/null 2>&1 &
 ```
-
-It saves only the percentages and reset times, to `~/.ccdash/limits.json`. The numbers change when a terminal session gets a response, so usage from claude.ai or another machine shows up after your next one here.
 
 Development, with hot reload on both sides:
 

@@ -12,7 +12,7 @@ ccdash answers a handful of questions about Claude Code on one laptop: what's ru
 |---|---|
 | **Zero setup.** It must work on an existing install, with no hooks, wrappers or agents to register. | Everything comes from files Claude Code already writes under `~/.claude` and `~/.claude.json`. |
 | **Read-only.** A dashboard must never be able to corrupt Claude Code's state. | The server never writes under `~/.claude`. Its own state lives in `~/.ccdash/`. |
-| **Private.** Transcripts contain source code, prompts and sometimes secrets. | It runs only on 127.0.0.1, uses no external services and no telemetry, and masks secrets before config leaves the server. |
+| **Private.** Transcripts contain source code, prompts and sometimes secrets. | It runs only on 127.0.0.1, uses no telemetry, calls no external service itself (Claude Code fetches the plan limits), and masks secrets before config leaves the server. |
 | **Live.** Running sessions should update within about a second. | File watching plus server-sent events, not page refreshes. |
 | **Fast over large history.** Hundreds of MB of JSONL keep growing. | Incremental parsing into a SQLite cache. Each byte is parsed once. |
 | **Trustworthy numbers.** Cost must agree with the existing `usage-cost` skill. | One pricing table, ported from that skill and checked against it to the cent. |
@@ -110,7 +110,8 @@ bin/ccdash               start | stop | restart | open | status | logs
 | `~/.claude/projects/<slug>/<session>.jsonl` | Append-only JSONL, one record per line | Prompts, assistant messages with token `usage`, tool calls, titles (`ai-title`, `custom-title`), `cost-state`, cwd, git branch, version |
 | `…/<session>/subagents/agent-<id>.jsonl` and `.meta.json` | JSONL plus a small JSON file | Subagent usage and tools; agent type and description |
 | `~/.claude/sessions/<pid>.json` | One JSON file per running process | Live registry: pid, sessionId, cwd, `status` (busy or idle), startedAt, procStart |
-| `~/.ccdash/limits.json` | JSON, written by `ccdash record-limits` from the user's statusline script (optional) | 5-hour and 7-day plan limits. Claude Code passes these only to the statusline and never saves them. Sessions report at different times, so `lib/limits.ts` keeps the later window, or the higher usage within one |
+| `claude -p /usage`, cached in `~/.ccdash/limits.json` | Text inside JSON, parsed by `lib/usage.ts` | 5-hour and 7-day plan limits for the whole account. Runs every 2 minutes while a page is open, uses no tokens, and loads no settings so no hooks fire. It runs in `~/.ccdash` so `lib/live.ts` can hide it from live sessions |
+| Statusline input, through `ccdash record-limits` (optional) | JSON on stdin | The same limits after every terminal response. Sessions report at different times, so `lib/limits.ts` keeps the later window, or the higher usage within one |
 | `~/.claude.json` | JSON | MCP servers (user and per project), `skillUsage` counters, startup count, known project paths |
 | `~/.claude/settings.json` (+ `.local`), `keybindings.json`, `hooks/*`, status line script | JSON and shell | Config page (masked) |
 | `~/.claude/skills/*/SKILL.md`, plugin install paths, `installed_plugins.json`, `known_marketplaces.json` | Markdown frontmatter and JSON | Skills, commands, agents, plugins, marketplaces |
