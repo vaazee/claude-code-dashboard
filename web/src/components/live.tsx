@@ -1,6 +1,6 @@
 import type { SessionSummary } from '@shared/types.ts';
 import { Link } from '@tanstack/react-router';
-import { GitBranch, Hourglass, Zap } from 'lucide-react';
+import { GitBranch, Hourglass, Moon, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 import { duration, usd } from '@/lib/format';
 import { Avatar, projectEmoji } from './avatar';
@@ -8,7 +8,8 @@ import { cx, useNow } from './ui';
 
 export function statusOf(status: string | undefined) {
   if (status === 'busy') return { label: 'Working', tone: 'good' as const, color: 'var(--good)', Icon: Zap };
-  if (status === 'idle') return { label: 'Waiting for you', tone: 'warning' as const, color: 'var(--warning)', Icon: Hourglass };
+  if (status === 'idle') return { label: 'Idle', tone: 'neutral' as const, color: 'var(--text-3)', Icon: Moon };
+  if (status === 'waiting') return { label: 'Waiting for you', tone: 'warning' as const, color: 'var(--warning)', Icon: Hourglass };
   return { label: status ? status[0].toUpperCase() + status.slice(1) : 'Unknown', tone: 'neutral' as const, color: 'var(--text-3)', Icon: Hourglass };
 }
 
@@ -36,7 +37,7 @@ export function LiveRing({ status, size = 44 }: { status: string; size?: number 
         </g>
       ) : (
         <>
-          <circle cx="20" cy="20" r="6" fill={s.color} className="ring-breathe" />
+          <circle cx="20" cy="20" r="6" fill={s.color} className={status === 'waiting' ? 'ring-breathe' : undefined} />
           <circle cx="20" cy="20" r={r} fill="none" stroke={s.color} strokeWidth="3" opacity="0.55" />
         </>
       )}

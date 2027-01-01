@@ -6,7 +6,8 @@ export type TokenKind = keyof TokenTotals;
 
 export type LiveInfo = {
   pid: number;
-  status: string; // 'busy' | 'idle' | other future states
+  /** 'busy', 'waiting' (needs an answer from you), 'idle' (open, nothing pending), or a future state. */
+  status: string;
   name: string | null;
   startedAt: number;
   statusUpdatedAt: number | null;
@@ -58,12 +59,15 @@ export type Overview = {
     allTime: number;
     todayTokens: number;
     todayRequests: number;
+    /** Working or waiting for you; idle sessions are left out. */
     liveCount: number;
     busyCount: number;
     sessionsToday: number;
   };
   daily: DailyPoint[];
   live: SessionSummary[];
+  /** Open sessions with nothing pending. */
+  idle: SessionSummary[];
   recent: SessionSummary[];
   firstDay: string | null;
   user: string;

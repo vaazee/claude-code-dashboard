@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { BarChart3, ListTree } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useState } from 'react';
 import { OrbitHero } from '@/components/art';
 import { DailyCostChart, Sparkbars, tokenDailyRows } from '@/components/charts';
 import { LimitsPanel } from '@/components/limits';
@@ -12,7 +13,7 @@ import { plural, shortDay, tokens, usd } from '@/lib/format';
 import { useMeasure } from '@/lib/metric';
 
 function greeting(live: number, busy: number): string {
-  if (!live) return 'Nothing running right now';
+  if (!live) return 'Nothing needs you right now';
   if (busy === live) return `${plural(live, 'session')} running, all working`;
   if (!busy) return `${plural(live, 'session')} running, all waiting for you`;
   return `${plural(live, 'session')} running, ${busy} working`;
@@ -80,6 +81,7 @@ function PanelTitle({ emoji, children }: { emoji: string; children: React.ReactN
 export function OverviewPage() {
   const { data, error, isLoading } = useOverview();
   const month = useAnalytics('30');
+  const [showIdle, setShowIdle] = useState(false);
   const M = useMeasure();
   const { byTokens, metric } = M;
   if (isLoading) return <PageSkeleton />;
@@ -162,8 +164,26 @@ export function OverviewPage() {
           </AnimatePresence>
         ) : (
           <div className="px-5 py-8 text-[13.5px] text-ink-2">
-            No Claude Code sessions are running. Start one with <code className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[12.5px]">claude</code> in
+            {data.idle.length ? 'No sessions are working or waiting for you.' : 'No Claude Code sessions are running.'} Start one with <code className="rounded bg-surface-3 px-1.5 py-0.5 font-mono text-[12.5px]">claude</code> in
             any terminal and it shows up here within a second or two.
+          </div>
+        )}
+        {data.idle.length > 0 && (
+          <div className="border-t border-line">
+            <button
+              onClick={() => setShowIdle(!showIdle)}
+              aria-expanded={showIdle}
+              className="w-full px-5 py-2.5 text-left text-[12.5px] text-ink-3 hover:bg-surface-2 hover:text-ink-2"
+            >
+              {plural(data.idle.length, 'idle session')} open with nothing pending · <span className="font-medium text-ink-2">{showIdle ? 'Hide' : 'Show'}</span>
+            </button>
+            {showIdle && (
+              <div className="border-t border-line">
+                {data.idle.map((s, i) => (
+                  <LiveLane key={`${s.live?.pid}-${s.id}`} s={s} index={i} />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </Panel>

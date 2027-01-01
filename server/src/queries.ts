@@ -6,6 +6,7 @@ import type { Analytics, LimitWindow, LiveInfo, ModelRow, Overview, SessionDetai
 import { activityPhrase } from './ingest/parse.ts';
 import { readLimits, WINDOW_KEYS, WINDOW_MS } from './lib/limits.ts';
 import type { LiveRecord } from './lib/live.ts';
+import { openQuestion } from './lib/waiting.ts';
 import { HOME, tildify } from './paths.ts';
 
 const SUMMARY_SQL = `
@@ -68,6 +69,15 @@ export class Queries {
     });
   }
 
+  /** The registry's status, except that a session with an open question is 'waiting'. */
+  private liveStatus(l: LiveRecord): string {
+    if (l.status !== 'idle' && l.status !== 'busy') return l.status;
+    const file = this.transcriptFile(l.sessionId, null);
+    const asks = file ? openQuestion(file) : null;
+    // A question card holds the turn open, so that one counts even while the registry says busy.
+    return asks === 'card' || (asks === 'message' && l.status === 'idle') ? 'waiting' : l.status;
+  }
+
   private liveInfo(sessionId: string): LiveInfo | null {
     const l = this.live.find((x) => x.sessionId === sessionId);
     if (!l) return null;
@@ -76,7 +86,7 @@ export class Queries {
       .get(sessionId) as { name: string; detail: string | null; ts: number } | undefined;
     return {
       pid: l.pid,
-      status: l.status,
+      status: this.liveStatus(l),
       name: l.name,
       startedAt: l.startedAt,
       statusUpdatedAt: l.statusUpdatedAt,
@@ -233,7 +243,9 @@ export class Queries {
     ).n;
     const firstDay = (this.db.prepare('SELECT MIN(day) d FROM usage').get() as any).d ?? null;
 
-    const live = this.liveSessions();
+    const open = this.liveSessions();
+    const live = open.filter((l) => l.live?.status !== 'idle');
+    const idle = open.filter((l) => l.live?.status === 'idle');
     const liveIds = new Set(live.map((l) => l.id));
     const recent = (this.db.prepare(`${SUMMARY_SQL} WHERE s.prompts > 0 ORDER BY s.last_at DESC LIMIT 12`).all() as any[])
       .map((r) => this.toSummary(r))
@@ -255,6 +267,7 @@ export class Queries {
       },
       daily,
       live,
+      idle,
       recent,
       firstDay,
       user: os.userInfo().username,

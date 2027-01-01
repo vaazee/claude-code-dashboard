@@ -183,7 +183,7 @@ When you resume a conversation, Claude Code writes a **new** session file that b
 2. Confirms the process is the same one by comparing `ps -o lstart=` against the recorded `procStart`. Claude Code writes that time in UTC and `ps` prints local time, so both readings are accepted within 2 seconds. Each pid is checked once and cached.
 3. Derives "current activity" from that session's latest `tools` row, phrased by `activityPhrase()`: "Editing foo.ts", "Running npm test", "spotify · SpotifySearch".
 
-The UI shows **Working** (busy) or **Waiting for you** (idle), with uptime from `startedAt` and the session's cost so far.
+The registry says only busy or idle, and sessions left open in the Claude app stay idle for days. `lib/waiting.ts` reads the end of an open session's transcript and reports **Waiting for you** if a question card or plan approval is unanswered, or if an idle session's last message ends with a question. The rest are **Working** (busy) or **Idle**, and the overview hides idle ones behind a link. Each lane shows uptime from `startedAt` and the session's cost so far.
 
 ### 6.6 Watching, refresh and push
 
@@ -357,7 +357,7 @@ The design scales with *new* bytes, not total history. The main thing that could
 
 - **Format coupling:** ccdash depends on undocumented Claude Code file formats. Parsing degrades gracefully, but a renamed field silently drops a metric until the parser is updated.
 - **Pricing table:** new models without an entry fall back by prefix, or show $0 if nothing matches. Update `shared/pricing.ts` and the skill together.
-- **Live status** is only as detailed as Claude Code's registry: busy or idle. There's no "waiting for permission" state.
+- **Live status** is only as detailed as Claude Code's registry: busy or idle. Open questions are inferred from the transcript, by wording when asked in prose, and a permission prompt still shows as Working.
 - **Masking** is based on patterns, so it's best-effort.
 - **Single machine:** there's no sync between laptops. The cache could be shared, but transcripts are local by design.
 - **Possible extensions:**
